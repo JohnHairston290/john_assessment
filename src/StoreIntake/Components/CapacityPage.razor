@@ -1,0 +1,128 @@
+@page "/"
+@inject CapacityRules Rules
+@inject IntakeDatabase Database
+
+<main>
+    <header>
+        <p class="eyebrow">Fulfillment operations · local assessment</p>
+        <h1>Store order intake</h1>
+        <p class="intro">Committed orders, available capacity, and carrier deadlines for a ship date.</p>
+    </header>
+
+    <form method="get" action="/" class="filters">
+        <label>Store
+            <select name="storeId" value="@view.StoreId">
+                @foreach (var store in Rules.Stores)
+                {
+                    <option value="@store.StoreId" selected="@(store.StoreId == view.StoreId)">Store @store.StoreId — @store.TimeZone</option>
+                }
+            </select>
+        </label>
+        <label>Ship date<input type="date" name="date" value="@view.ShipDate.ToString("yyyy-MM-dd")" required /></label>
+        <button type="submit">View capacity</button>
+    </form>
+    @if (queryError is not null)
+    {
+        <p role="alert" class="notice">@queryError</p>
+    }
+
+    <section aria-labelledby="capacity-title">
+        <div class="section-title">
+            <h2 id="capacity-title">Store @view.StoreId <span>/ @view.ShipDate.ToString("ddd, MMM d, yyyy", CultureInfo.InvariantCulture)</span></h2>
+            <span class="source">@view.Capacity.Source</span>
+        </div>
+        <p class="muted">@(view.Capacity.Reason ?? (view.Capacity.EffectiveFrom is null ? "No effective weekly schedule" : $"Weekly schedule effective {view.Capacity.EffectiveFrom:yyyy-MM-dd}")). Capacity is shared across carriers.</p>
+        <div class="totals">
+            <article>
+                <h3>Orders committed</h3>
+                <p class="total">@view.Committed.Orders <span>/ @view.Capacity.Limits.MaxOrders</span></p>
+                <meter aria-label="Orders committed" min="0" max="@Math.Max(1, view.Capacity.Limits.MaxOrders)" value="@view.Committed.Orders"></meter>
+                <p>@view.Remaining.Orders orders remaining</p>
+            </article>
+            <article>
+                <h3>Items committed</h3>
+                <p class="total">@view.Committed.Items <span>/ @view.Capacity.Limits.MaxItems</span></p>
+                <meter aria-label="Items committed" min="0" max="@Math.Max(1, view.Capacity.Limits.MaxItems)" value="@view.Committed.Items"></meter>
+                <p>@view.Remaining.Items items remaining</p>
+            </article>
+        </div>
+    </section>
+
+    <section aria-labelledby="carriers-title">
+        <h2 id="carriers-title">Carrier deadlines</h2>
+        <p class="muted">Local times use @view.TimeZone. An order sent exactly at cutoff is still on time.</p>
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>Carrier</th><th>Availability</th><th>Order cutoff</th><th>Staging deadline</th></tr></thead>
+                <tbody>
+                @foreach (var carrier in view.Carriers)
+                {
+                    <tr>
+                        <td><strong>@carrier.CarrierCode</strong></td>
+                        <td>@(!carrier.Assigned ? "Not assigned" : carrier.BlackedOut ? "Blackout date" : "Available")</td>
+                        <td>@Local(carrier.Cutoff.Local)<small>@Utc(carrier.Cutoff.Utc)</small></td>
+                        <td>@Local(carrier.StagingDeadline.Local)<small>@Utc(carrier.StagingDeadline.Utc)</small></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p><a href="@($"/stores/{view.StoreId}/capacity/{view.ShipDate:yyyy-MM-dd}")">View capacity JSON →</a></p>
+    </section>
+
+    <section aria-labelledby="arrivals-title">
+        <h2 id="arrivals-title">Recent arrivals <span>All stores · last 16</span></h2>
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>Message</th><th>Order</th><th>Result</th><th>Details</th></tr></thead>
+                <tbody>
+                @foreach (var receipt in receipts)
+                {
+                    <tr>
+                        <td>@(receipt.MessageId ?? "—")</td><td>@(receipt.OrderId ?? "—")</td>
+                        <td><span class="status @receipt.Status.ToLowerInvariant()">@receipt.Status</span></td>
+                        <td class="details">@(receipt.ReasonCodes.Length > 0 ? string.Join(", ", receipt.ReasonCodes)
+                            : receipt.Errors.Length > 0 ? string.Join(" ", receipt.Errors)
+                            : receipt.Status == "Duplicate" ? "Original decision retained; no new event." : "Reservation committed.")</td>
+                    </tr>
+                }
+                @if (receipts.Length == 0)
+                {
+                    <tr><td colspan="4">No messages processed yet. Refresh after the replay finishes.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <footer>Read-only view. Submit the filters to refresh. Decisions use each message's sentAt, not the current clock.</footer>
+</main>
+
+@code {
+    [SupplyParameterFromQuery(Name = "storeId")] public string? StoreId { get; set; }
+    [SupplyParameterFromQuery(Name = "date")] public string? Date { get; set; }
+    private CapacityView view = default!;
+    private IntakeResult[] receipts = [];
+    private string? queryError;
+
+    protected override void OnParametersSet()
+    {
+        queryError = null;
+        var storeId = StoreId ?? "101";
+        var dateText = Date ?? "2026-11-23";
+        if (!Rules.HasStore(storeId))
+        {
+            storeId = Rules.Stores.First().StoreId;
+            queryError = "Unknown store. Showing the first configured store.";
+        }
+        if (!DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            date = new(2026, 11, 23);
+            queryError = "Invalid ship date. Showing the sample date, November 23, 2026.";
+        }
+        view = Rules.View(storeId, date, Database.GetLoad(storeId, date));
+        receipts = Database.ReadReceipts(16).Select(json => JsonSerializer.Deserialize<IntakeResult>(json, JsonDefaults.Options)!).ToArray();
+    }
+
+    private static string Local(DateTimeOffset value) => value.ToString("MMM d, HH:mm zzz", CultureInfo.InvariantCulture);
+    private static string Utc(DateTimeOffset value) => value.ToString("MMM d, HH:mm 'UTC'", CultureInfo.InvariantCulture);
+}

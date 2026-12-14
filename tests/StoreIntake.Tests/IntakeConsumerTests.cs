@@ -177,6 +177,24 @@ public sealed class IntakeConsumerTests : IDisposable
     }
 
     [Fact]
+    public async Task Concurrent_versions_leave_the_latest_snapshot_and_one_reservation()
+    {
+        var tasks = Enumerable.Range(1, 10).Select(version => Task.Run(() =>
+            Process(TestData.Message(id: $"v{version}", version: version, quantity: version, type: "OrderUpdated"))));
+        await Task.WhenAll(tasks);
+        Assert.Equal(new Load(1, 10), Load());
+        Assert.Equal("Stale", Process(TestData.Message(id: "late", version: 9)).Status);
+    }
+
+    [Fact]
+    public void Previously_rejected_order_can_be_accepted_with_a_new_version()
+    {
+        Assert.Equal("Rejected", Process(TestData.Message(quantity: 13)).Status);
+        Assert.Equal("Accepted", Process(TestData.Message(id: "corrected", version: 2, quantity: 4)).Status);
+        Assert.Equal(new Load(1, 4), Load());
+    }
+
+    [Fact]
     public void Event_write_failure_rolls_back_order_reservation_and_inbox()
     {
         using (var connection = database.Open())

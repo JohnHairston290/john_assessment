@@ -1,0 +1,19 @@
+@host = http://localhost:5080
+
+### Shared capacity: 3 orders / 10 items committed
+GET {{host}}/stores/101/capacity/2026-11-23
+
+### Shut-off beats the promotional override
+GET {{host}}/stores/245/capacity/2026-11-24
+
+### Black Friday override
+GET {{host}}/stores/101/capacity/2026-11-27
+
+### New weekly schedule
+GET {{host}}/stores/245/capacity/2026-11-30
+
+### Invalid date: 400
+GET {{host}}/stores/101/capacity/2026-02-30
+
+### Unknown store: 404
+GET {{host}}/stores/999/capacity/2026-11-23
