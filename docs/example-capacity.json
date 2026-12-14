@@ -1,0 +1,53 @@
+{
+  "storeId": "101",
+  "shipDate": "2026-11-23",
+  "timeZone": "America/Detroit",
+  "capacity": {
+    "limits": {
+      "maxOrders": 3,
+      "maxItems": 12
+    },
+    "source": "base",
+    "effectiveFrom": "2026-01-05",
+    "reason": null,
+    "isShutOff": false
+  },
+  "committed": {
+    "orders": 3,
+    "items": 10
+  },
+  "remaining": {
+    "orders": 0,
+    "items": 2
+  },
+  "carriers": [
+    {
+      "carrierCode": "PARCEL",
+      "assigned": true,
+      "blackedOut": false,
+      "available": true,
+      "cutoff": {
+        "local": "2026-11-23T11:00:00-05:00",
+        "utc": "2026-11-23T16:00:00+00:00"
+      },
+      "stagingDeadline": {
+        "local": "2026-11-23T11:30:00-05:00",
+        "utc": "2026-11-23T16:30:00+00:00"
+      }
+    },
+    {
+      "carrierCode": "LASTMILE",
+      "assigned": true,
+      "blackedOut": false,
+      "available": true,
+      "cutoff": {
+        "local": "2026-11-23T14:00:00-05:00",
+        "utc": "2026-11-23T19:00:00+00:00"
+      },
+      "stagingDeadline": {
+        "local": "2026-11-23T15:30:00-05:00",
+        "utc": "2026-11-23T20:30:00+00:00"
+      }
+    }
+  ]
+}

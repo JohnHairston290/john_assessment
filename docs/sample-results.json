@@ -1,0 +1,184 @@
+[
+  {
+    "messageId": "m-001",
+    "orderId": "O-1001",
+    "version": 1,
+    "status": "Accepted",
+    "eventType": "OrderAccepted",
+    "eventId": "decision-b1bfdd3b4c37456104550561e181b284f9d6db7c5fa3fa7b00b55cab62e08cfe",
+    "reasonCodes": [],
+    "errors": []
+  },
+  {
+    "messageId": "m-001",
+    "orderId": "O-1001",
+    "version": 1,
+    "status": "Duplicate",
+    "eventType": "OrderAccepted",
+    "eventId": "decision-b1bfdd3b4c37456104550561e181b284f9d6db7c5fa3fa7b00b55cab62e08cfe",
+    "reasonCodes": [],
+    "errors": []
+  },
+  {
+    "messageId": "m-003",
+    "orderId": "O-1003",
+    "version": 2,
+    "status": "Accepted",
+    "eventType": "OrderAccepted",
+    "eventId": "decision-41455a6b323a2a492aaba6c5198c7c45e26f6ae8598ec7e9d00bcfb0b72f6876",
+    "reasonCodes": [],
+    "errors": []
+  },
+  {
+    "messageId": "m-004",
+    "orderId": "O-1003",
+    "version": 1,
+    "status": "Stale",
+    "eventType": null,
+    "eventId": null,
+    "reasonCodes": [],
+    "errors": [
+      "Version 2 has already been evaluated."
+    ]
+  },
+  {
+    "messageId": "m-005",
+    "orderId": "O-1004",
+    "version": 1,
+    "status": "Accepted",
+    "eventType": "OrderAccepted",
+    "eventId": "decision-9f0afc478be23170f7aee7ae2501ff1c21f62e8de41f0deeb00b7ac53c43216e",
+    "reasonCodes": [],
+    "errors": []
+  },
+  {
+    "messageId": "m-006",
+    "orderId": "O-1005",
+    "version": 1,
+    "status": "Rejected",
+    "eventType": "OrderRejected",
+    "eventId": "decision-949710c6817fc0b7248bbd4c1b15b13f52df36e40010b57341c39c71c7d2d728",
+    "reasonCodes": [
+      "NO_ORDER_CAPACITY"
+    ],
+    "errors": []
+  },
+  {
+    "messageId": "m-007",
+    "orderId": "O-1006",
+    "version": 1,
+    "status": "Rejected",
+    "eventType": "OrderRejected",
+    "eventId": "decision-9a935cb2b0925511eb5b1810c9224329633be2cc3a17fca5021e6401ce257139",
+    "reasonCodes": [
+      "PAST_CUTOFF"
+    ],
+    "errors": []
+  },
+  {
+    "messageId": "m-008",
+    "orderId": "O-2001",
+    "version": 1,
+    "status": "Rejected",
+    "eventType": "OrderRejected",
+    "eventId": "decision-1140a252f068db6f9414b5046f50c521b8fa08a24825b1bbc6c5ec9fc142dc48",
+    "reasonCodes": [
+      "NO_ORDER_CAPACITY",
+      "NO_ITEM_CAPACITY",
+      "STORE_SHUT_OFF"
+    ],
+    "errors": []
+  },
+  {
+    "messageId": "m-009",
+    "orderId": "O-2002",
+    "version": 1,
+    "status": "Accepted",
+    "eventType": "OrderAccepted",
+    "eventId": "decision-949c5d442004acd541dde125f799076ff996a5f6157913c3a2fbf48d8ece58af",
+    "reasonCodes": [],
+    "errors": []
+  },
+  {
+    "messageId": "m-010",
+    "orderId": "O-1007",
+    "version": 1,
+    "status": "Rejected",
+    "eventType": "OrderRejected",
+    "eventId": "decision-f5bcb934568d5fed5b812823c846245f60f0fd3d111e0e4b3d0b6593f5a9a08c",
+    "reasonCodes": [
+      "CARRIER_UNAVAILABLE"
+    ],
+    "errors": []
+  },
+  {
+    "messageId": "m-011",
+    "orderId": "O-0901",
+    "version": 1,
+    "status": "Rejected",
+    "eventType": "OrderRejected",
+    "eventId": "decision-9a447d99e53d5cd0fa28ff5f40dc86950614d165993d04d8f24b971041630e47",
+    "reasonCodes": [
+      "PAST_CUTOFF"
+    ],
+    "errors": []
+  },
+  {
+    "messageId": "m-012",
+    "orderId": "O-0902",
+    "version": 1,
+    "status": "Accepted",
+    "eventType": "OrderAccepted",
+    "eventId": "decision-04aac9913f22a0d22ce3b6b6619cc8913d8bec9720193db2c004775a35dbd506",
+    "reasonCodes": [],
+    "errors": []
+  },
+  {
+    "messageId": "m-013",
+    "orderId": "O-2003",
+    "version": 1,
+    "status": "Rejected",
+    "eventType": "OrderRejected",
+    "eventId": "decision-ca85c6bfcc2192e0e670adc7cef1a5333b2fefbff0fe444732333330754686c1",
+    "reasonCodes": [
+      "NO_ITEM_CAPACITY"
+    ],
+    "errors": []
+  },
+  {
+    "messageId": "m-014",
+    "orderId": "O-1008",
+    "version": 1,
+    "status": "Accepted",
+    "eventType": "OrderAccepted",
+    "eventId": "decision-a76160bd254d0e07fa730fea6764dce693403c5749a2713756b1bbfb4e38b1e8",
+    "reasonCodes": [],
+    "errors": []
+  },
+  {
+    "messageId": "m-015",
+    "orderId": "O-9999",
+    "version": 1,
+    "status": "Invalid",
+    "eventType": null,
+    "eventId": null,
+    "reasonCodes": [],
+    "errors": [
+      "Unknown store: 999.",
+      "items[0].qty must be positive."
+    ]
+  },
+  {
+    "messageId": "m-016",
+    "orderId": "O-1009",
+    "version": 1,
+    "status": "Rejected",
+    "eventType": "OrderRejected",
+    "eventId": "decision-b7b6de9bcc866e638d7a47f1bfc2f8aa21aba2495a93b8941b6f924f14bf7287",
+    "reasonCodes": [
+      "NO_ORDER_CAPACITY",
+      "NO_ITEM_CAPACITY"
+    ],
+    "errors": []
+  }
+]
