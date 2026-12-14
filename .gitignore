@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+.DS_Store
+output/
+TestResults/
+*.user
+*.zip
+*.bundle

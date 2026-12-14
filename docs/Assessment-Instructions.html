@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Senior .NET Engineer – Take-Home Assessment</title>
+  <style>
+
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1.5rem;line-height:1.55;color:#1f2328}
+h1,h2,h3{line-height:1.25}h1{border-bottom:2px solid #d0d7de;padding-bottom:.3em}h2{border-bottom:1px solid #d0d7de;padding-bottom:.3em;margin-top:2em}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92em}th,td{border:1px solid #d0d7de;padding:6px 10px;vertical-align:top;text-align:left}th{background:#f6f8fa}tr:nth-child(even) td{background:#fbfcfd}
+code{background:#f0f2f4;padding:.1em .35em;border-radius:4px;font-size:.9em}pre{background:#f6f8fa;padding:1em;overflow:auto;border-radius:6px}
+blockquote{border-left:4px solid #0969da;margin:1em 0;padding:.2em 1em;color:#444;background:#f3f8ff}hr{border:0;border-top:1px solid #d0d7de;margin:2em 0}
+@media print{body{max-width:none}}
+</style>
+</head>
+<body>
+<h1 id="senior-net-engineer--take-home-assessment">Senior .NET Engineer
+– Take-Home Assessment</h1>
+<h2 id="store-order-intake-service">Store Order Intake Service</h2>
+<p><strong>Time limit:</strong> 3–4 hours of focused work. We would
+rather see a smaller, well-reasoned solution than a large unfinished
+one. <strong>AI tools:</strong> Expected and encouraged (GitHub Copilot,
+ChatGPT, Claude, and so on). Include your AI artifacts with your
+submission (see Deliverables).</p>
+<hr />
+<h3 id="background">Background</h3>
+<p>A retailer fulfills online orders from its stores instead of from a
+warehouse. An upstream Order Management System (OMS) promises delivery
+dates to customers and routes each order to a specific store and
+carrier. Capacity can change between the moment OMS makes the promise
+and the moment the order reaches the store. A store might be shut off
+for weather, or another order might take the last slot.</p>
+<p>You are building the store&#39;s <strong>order intake service</strong>.
+It makes the final, authoritative decision to <strong>accept</strong> or
+<strong>reject</strong> each order, then tells OMS the result so OMS can
+re-route rejected orders quickly.</p>
+<h3 id="provided-files">Provided files</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data/capacity-config.json</code></td>
+<td>Stores, effective-dated base weekly schedules, date overrides,
+shut-offs, and carrier pickup windows with buffers and blackout
+dates</td>
+</tr>
+<tr>
+<td><code>data/order-messages.json</code></td>
+<td>A sequence of messages as they arrive from OMS, <strong>in arrival
+order</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="business-rules">Business rules</h3>
+<ol type="1">
+<li><strong>Capacity</strong> is per store, per ship date, shared across
+all carriers. It has two limits: <code>maxOrders</code> and
+<code>maxItems</code>, where items is the sum of quantities.</li>
+<li><strong>Resolving capacity for a date:</strong>
+<ul>
+<li>Start with the base schedule whose <code>effectiveFrom</code> is the
+latest one on or before the date.</li>
+<li>A date override replaces the base values for that date.</li>
+<li>A shut-off sets capacity to zero and takes precedence over
+everything else.</li>
+</ul></li>
+<li><strong>Carrier rules:</strong>
+<ul>
+<li>The carrier must be assigned to the store, and the ship date must
+not be one of the carrier&#39;s blackout dates.</li>
+<li><strong>Order cutoff</strong> = pickup window start −
+<code>fulfillmentBufferMinutes</code>, in the store&#39;s <strong>local
+time</strong> on the ship date. An order whose <code>sentAt</code> is
+after the cutoff cannot be accepted for that ship date.</li>
+<li><strong>Staging deadline</strong> = pickup window start −
+<code>stagingBufferMinutes</code>.</li>
+</ul></li>
+<li><strong>Rejections</strong> must include reason codes for
+<strong>every</strong> failing dimension. Codes:
+<ul>
+<li><code>NO_ORDER_CAPACITY</code></li>
+<li><code>NO_ITEM_CAPACITY</code></li>
+<li><code>CARRIER_UNAVAILABLE</code></li>
+<li><code>PAST_CUTOFF</code></li>
+<li><code>STORE_SHUT_OFF</code></li>
+</ul></li>
+<li><strong>Delivery semantics:</strong> OMS delivers messages
+<strong>at least once</strong>. Messages can be duplicated and can
+arrive out of order. Your consumer must be able to process messages
+<strong>concurrently</strong>.</li>
+<li>Use each message&#39;s <code>sentAt</code> as &quot;now&quot; when you evaluate
+cutoffs. This keeps results deterministic.</li>
+</ol>
+<h3 id="what-to-build-net-10-c">What to build (.NET 10, C#)</h3>
+<ol type="1">
+<li><strong>Intake consumer:</strong> reads messages, makes the accept
+or reject decision, persists the order and its decision, and keeps an
+accurate committed load (how many orders and items have been accepted)
+per store and date. Publish a decision event (<code>OrderAccepted</code>
+or <code>OrderRejected</code>) to an output channel of your choice: an
+in-memory bus, a file, or the Azure Service Bus emulator. A Function
+(isolated worker), a hosted <code>BackgroundService</code>, or similar
+are all acceptable.</li>
+<li><strong>Read API (ASP.NET Core):</strong>
+<code>GET /stores/{storeId}/capacity/{date}</code> returns the resolved
+capacity, where it came from (base, override or shut-off), committed
+load, remaining capacity, and each carrier&#39;s cutoff and staging deadline
+in both local time and UTC.</li>
+<li><strong>Tests</strong> that cover the rules you consider highest
+risk.</li>
+<li><em>(Optional bonus, only if you have time)</em> A small Blazor page
+showing committed versus capacity for a store. A missing UI does not
+count against you.</li>
+</ol>
+<p>You may use any persistence (in-memory, SQLite, Cosmos DB emulator,
+and so on). Explain your choice.</p>
+<h3 id="ambiguity-is-intentional">Ambiguity is intentional</h3>
+<p>Some situations are <strong>not</strong> fully specified, just as
+they wouldn&#39;t be in real requirements. Make a reasonable decision for
+each one, then <strong>document the assumption</strong> and what you
+would ask the product owner. Examples you may run into:</p>
+<ul>
+<li>partial acceptance</li>
+<li>updates to orders you haven&#39;t seen yet</li>
+<li>what &quot;late&quot; means</li>
+<li>invalid messages</li>
+</ul>
+<h3 id="deliverables">Deliverables</h3>
+<ol type="1">
+<li>Source code in a Git repository (zip or link), with a meaningful
+commit history.</li>
+<li><code>README.md</code> containing:
+<ul>
+<li>how to run it and how to run the tests</li>
+<li>the outcome of every message in <code>order-messages.json</code> (a
+table is fine)</li>
+<li><strong>Design notes (2 pages maximum, bullet points are
+fine)</strong> covering:
+<ul>
+<li>your <strong>assumptions and open questions</strong> for the product
+owner</li>
+<li>your <strong>key design decisions and trade-offs</strong></li>
+<li>an <strong>Azure target architecture</strong>. You do
+<strong>not</strong> need to deploy to Azure. For each major choice
+(messaging, data store, compute, and how decisions are published), give
+one sentence on <strong>why it fits this problem</strong> and
+<strong>one alternative you rejected</strong>.</li>
+</ul></li>
+</ul></li>
+<li><strong>AI artifacts:</strong> any instruction or context files (for
+example <code>copilot-instructions.md</code> or <code>AGENTS.md</code>),
+key prompts, and a short note on where AI helped, where it was wrong,
+and how you verified its output.</li>
+</ol>
+<h3 id="next-step">Next step</h3>
+<p>In the follow-up interview you will walk us through the solution,
+extend it live (screen share, with AI tools allowed), and discuss how it
+would run in production.</p>
+</body>
+</html>
